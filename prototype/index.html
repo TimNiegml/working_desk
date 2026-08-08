@@ -1,0 +1,1315 @@
+<meta charset="utf-8">
+<title>布单 · 服装批发进销存与财务 MVP</title>
+<style>
+:root{
+  --paper:#f6f5f2; --panel:#fffefc; --panel-2:#efeee9; --panel-3:#e8e7e1;
+  --line:#e2e0d8; --line-strong:#cbc8bd;
+  --ink:#1b1d21; --ink-2:#54585f; --ink-3:#8b8f97;
+  --accent:#33518a; --accent-ink:#ffffff; --accent-soft:#e6ecf7; --accent-line:#b9c7e3;
+  --good:#2f7d5d; --good-soft:#e2f0ea;
+  --warn:#96670f; --warn-soft:#f7edd9;
+  --crit:#a63a2f; --crit-soft:#f9e5e2;
+  --seq-1:#ccd6e9; --seq-2:#a3b4d7; --seq-3:#7a92c3; --seq-4:#5170ab; --seq-5:#2f4d86;
+  --shadow-1:0 1px 2px rgba(27,29,33,.06);
+  --shadow-2:0 1px 2px rgba(27,29,33,.06),0 12px 32px -16px rgba(27,29,33,.28);
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Source Han Sans SC","Noto Sans CJK SC",system-ui,-apple-system,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono","Courier New",monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#131519; --panel:#1a1d23; --panel-2:#22262e; --panel-3:#2a2f38;
+    --line:#2b2f38; --line-strong:#3d434e;
+    --ink:#e9eaec; --ink-2:#a9aeb7; --ink-3:#767c86;
+    --accent:#7d9ddb; --accent-ink:#11151c; --accent-soft:#212a3b; --accent-line:#374560;
+    --good:#5cb98d; --good-soft:#18271f;
+    --warn:#d6a441; --warn-soft:#2a2416;
+    --crit:#e0736a; --crit-soft:#2c1c1a;
+    --seq-1:#2b3550; --seq-2:#3d4d75; --seq-3:#52689a; --seq-4:#6a85bd; --seq-5:#8fa8dd;
+    --shadow-1:0 1px 2px rgba(0,0,0,.4);
+    --shadow-2:0 1px 2px rgba(0,0,0,.4),0 12px 32px -16px rgba(0,0,0,.7);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#131519; --panel:#1a1d23; --panel-2:#22262e; --panel-3:#2a2f38;
+  --line:#2b2f38; --line-strong:#3d434e;
+  --ink:#e9eaec; --ink-2:#a9aeb7; --ink-3:#767c86;
+  --accent:#7d9ddb; --accent-ink:#11151c; --accent-soft:#212a3b; --accent-line:#374560;
+  --good:#5cb98d; --good-soft:#18271f;
+  --warn:#d6a441; --warn-soft:#2a2416;
+  --crit:#e0736a; --crit-soft:#2c1c1a;
+  --seq-1:#2b3550; --seq-2:#3d4d75; --seq-3:#52689a; --seq-4:#6a85bd; --seq-5:#8fa8dd;
+  --shadow-1:0 1px 2px rgba(0,0,0,.4);
+  --shadow-2:0 1px 2px rgba(0,0,0,.4),0 12px 32px -16px rgba(0,0,0,.7);
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms !important;transition-duration:.01ms !important}}
+
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+
+/* ---------- shell ---------- */
+.app{display:grid;grid-template-columns:196px 1fr;min-height:100vh}
+.side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px;padding:16px 10px;position:sticky;top:0;height:100vh}
+.brand{padding:4px 10px 16px;display:flex;flex-direction:column;gap:1px}
+.brand b{font-size:16px;letter-spacing:.06em;font-weight:600}
+.brand span{font-size:11px;color:var(--ink-3);letter-spacing:.14em;text-transform:uppercase}
+.navbtn{display:flex;align-items:center;gap:9px;padding:8px 10px;border:0;background:transparent;border-radius:7px;cursor:pointer;text-align:left;color:var(--ink-2);width:100%;transition:background .12s,color .12s}
+.navbtn:hover{background:var(--panel-2);color:var(--ink)}
+.navbtn[aria-current="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.navbtn .ico{width:16px;height:16px;flex:none;opacity:.9}
+.side-foot{margin-top:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+.side-note{font-size:11px;color:var(--ink-3);line-height:1.5}
+
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;gap:14px;padding:14px 28px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:20;flex-wrap:wrap}
+.topbar h1{margin:0;font-size:17px;font-weight:600;letter-spacing:.01em}
+.topbar .sub{color:var(--ink-3);font-size:12px}
+.spacer{flex:1}
+.demo-chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--warn);background:var(--warn-soft);border:1px solid color-mix(in srgb,var(--warn) 30%,transparent);padding:3px 9px;border-radius:99px;letter-spacing:.02em}
+.view{padding:24px 28px 64px;max-width:1280px;width:100%}
+
+/* ---------- primitives ---------- */
+.btn{border:1px solid var(--line-strong);background:var(--panel);padding:7px 13px;border-radius:7px;cursor:pointer;font-size:13px;transition:background .12s,border-color .12s}
+.btn:hover{background:var(--panel-2);border-color:var(--ink-3)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--accent)}
+.btn.ghost:hover{background:var(--accent-soft)}
+.btn.sm{padding:4px 9px;font-size:12px;border-radius:6px}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.inp{border:1px solid var(--line-strong);background:var(--panel);padding:6px 9px;border-radius:6px;width:100%}
+.inp:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+select.inp{cursor:pointer}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:11px;box-shadow:var(--shadow-1)}
+.card-h{display:flex;align-items:baseline;gap:10px;padding:14px 16px 0}
+.card-h h2{margin:0;font-size:14px;font-weight:600}
+.card-h .hint{font-size:11.5px;color:var(--ink-3)}
+.card-b{padding:14px 16px}
+
+.grid{display:grid;gap:14px}
+/* grid/flex 子项默认 min-width:auto，长内容会把轨道撑破，导致整页横向滚动 */
+.grid>*,.bill>*,.kpis>*{min-width:0}
+.sect-title{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);font-weight:600;margin:0 0 10px}
+
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid transparent;white-space:nowrap;font-weight:500}
+.pill.good{background:var(--good-soft);color:var(--good);border-color:color-mix(in srgb,var(--good) 26%,transparent)}
+.pill.warn{background:var(--warn-soft);color:var(--warn);border-color:color-mix(in srgb,var(--warn) 26%,transparent)}
+.pill.crit{background:var(--crit-soft);color:var(--crit);border-color:color-mix(in srgb,var(--crit) 26%,transparent)}
+.pill.mute{background:var(--panel-2);color:var(--ink-2);border-color:var(--line)}
+.pill.acc{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-line)}
+
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody tr.hoverable:hover{background:var(--panel-2)}
+.r{text-align:right}
+.tblwrap{overflow-x:auto}
+
+/* ---------- dashboard ---------- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(184px,1fr));gap:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:14px 15px;display:flex;flex-direction:column;gap:3px;box-shadow:var(--shadow-1)}
+.kpi .lab{font-size:11.5px;color:var(--ink-3);letter-spacing:.04em}
+.kpi .val{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:25px;font-weight:600;letter-spacing:-.02em;line-height:1.15}
+.kpi .val small{font-size:13px;font-weight:500;color:var(--ink-3);margin-left:2px}
+.kpi .foot{font-size:11.5px;color:var(--ink-2);display:flex;align-items:center;gap:6px;margin-top:2px}
+
+.spark{width:100%;height:78px;display:block}
+.todo{display:flex;flex-direction:column}
+.todo-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.todo-row:last-child{border-bottom:0}
+.todo-row .txt{flex:1;min-width:0}
+.todo-row .txt b{font-weight:600}
+.todo-row .txt div{font-size:11.5px;color:var(--ink-3)}
+.stripe{width:3px;align-self:stretch;border-radius:2px;flex:none}
+
+.guide{background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:11px;padding:14px 16px}
+.guide h2{margin:0 0 4px;font-size:14px;color:var(--accent)}
+.guide p{margin:0 0 10px;font-size:12.5px;color:var(--ink-2)}
+.guide ol{margin:0;padding-left:19px;display:flex;flex-direction:column;gap:5px;font-size:13px}
+.guide li::marker{font-family:var(--mono);color:var(--accent);font-weight:600}
+.guide a{color:var(--accent);text-underline-offset:2px}
+
+/* ---------- billing ---------- */
+.bill{display:grid;grid-template-columns:1fr 400px;gap:14px;align-items:start}
+.stylegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+.stylecard{border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:10px;cursor:pointer;text-align:left;transition:border-color .12s,box-shadow .12s}
+.stylecard:hover{border-color:var(--accent);box-shadow:var(--shadow-1)}
+.stylecard[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.swatches{display:flex;gap:3px;margin-bottom:8px}
+.sw{width:15px;height:15px;border-radius:4px;border:1px solid rgba(128,128,128,.35)}
+.stylecard .no{font-family:var(--mono);font-size:11px;color:var(--ink-3);letter-spacing:.04em}
+.stylecard .nm{font-size:12.5px;font-weight:600;line-height:1.35;margin:1px 0 5px}
+.stylecard .px{font-family:var(--mono);font-size:12.5px;color:var(--accent);font-weight:600}
+.stylecard .qt{font-size:11px;color:var(--ink-3)}
+
+.matrix td,.matrix th{padding:5px 6px;text-align:center;border-bottom:1px solid var(--line)}
+.matrix th:first-child,.matrix td:first-child{text-align:left;white-space:nowrap}
+.matrix input{width:52px;text-align:center;border:1px solid var(--line);background:var(--panel-2);border-radius:5px;padding:4px 2px;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.matrix input:focus{border-color:var(--accent);background:var(--panel);outline:none;box-shadow:0 0 0 2px var(--accent-soft)}
+.matrix .avail{display:block;font-size:10px;color:var(--ink-3);font-family:var(--mono);margin-top:2px}
+.matrix .avail.zero{color:var(--crit)}
+.matrix .avail.low{color:var(--warn)}
+.colorcell{display:flex;align-items:center;gap:7px}
+
+.cart{position:sticky;top:78px;display:flex;flex-direction:column;max-height:calc(100vh - 100px)}
+.cartlines{overflow-y:auto;flex:1;min-height:80px}
+.cartline{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.cartline .g{flex:1;min-width:0}
+.cartline .g b{font-weight:600;display:block}
+.cartline .g span{color:var(--ink-3);font-size:11px}
+.cartline .amt{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+.sumrow{display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:12.5px}
+.sumrow .k{color:var(--ink-2)}
+.sumrow .v{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.sumrow.total{border-top:1px solid var(--line-strong);margin-top:6px;padding-top:9px;font-size:15px;font-weight:600}
+.sumrow.total .v{font-size:19px;color:var(--accent)}
+.empty{color:var(--ink-3);font-size:12.5px;text-align:center;padding:26px 10px;line-height:1.7}
+
+.creditbar{height:5px;border-radius:3px;background:var(--panel-3);overflow:hidden;margin-top:5px}
+.creditbar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+
+/* ---------- stock ---------- */
+.stockrow{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-bottom:9px;overflow:hidden}
+.stockhead{display:flex;align-items:center;gap:13px;padding:11px 14px;cursor:pointer;width:100%;background:transparent;border:0;text-align:left}
+.stockhead:hover{background:var(--panel-2)}
+.stockhead .meta{flex:1;min-width:0}
+.stockhead .meta b{font-size:13.5px;font-weight:600}
+.stockhead .meta div{font-size:11.5px;color:var(--ink-3);font-family:var(--mono)}
+.stockbody{padding:0 14px 14px;border-top:1px solid var(--line)}
+.sizecell{width:44px;height:30px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:12px;border:1px solid var(--line)}
+
+/* ---------- aging ---------- */
+.agebar{display:flex;height:9px;border-radius:5px;overflow:hidden;background:var(--panel-3);min-width:110px;gap:2px}
+.agebar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:11.5px;color:var(--ink-2);align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:11px;height:11px;border-radius:3px;display:block}
+
+/* ---------- bars ---------- */
+.barrow{display:grid;grid-template-columns:150px 1fr 88px;gap:11px;align-items:center;padding:5px 0}
+.bartrack{height:19px;background:var(--panel-2);border-radius:0 4px 4px 0;position:relative;overflow:hidden}
+.bartrack i{display:block;height:100%;border-radius:0 4px 4px 0}
+.barrow .lbl{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.barrow .val{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;font-size:12.5px}
+
+/* ---------- drawer + modal ---------- */
+.scrim{position:fixed;inset:0;background:rgba(20,22,26,.42);backdrop-filter:blur(2px);z-index:60;opacity:0;pointer-events:none;transition:opacity .16s}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(760px,94vw);background:var(--paper);z-index:61;box-shadow:var(--shadow-2);transform:translateX(100%);transition:transform .2s ease;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.drawer-h{display:flex;align-items:center;gap:12px;padding:15px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+.drawer-h h2{margin:0;font-size:15px;font-weight:600}
+.drawer-b{padding:18px 20px 40px;overflow-y:auto;flex:1}
+.modal{position:fixed;z-index:62;top:50%;left:50%;transform:translate(-50%,-48%);width:min(620px,94vw);max-height:88vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow-2);opacity:0;pointer-events:none;transition:opacity .16s,transform .16s}
+.modal.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
+.modal-h{padding:16px 18px 0}
+.modal-h h2{margin:0;font-size:15px}
+.modal-h p{margin:3px 0 0;font-size:12px;color:var(--ink-3)}
+.modal-b{padding:14px 18px}
+.modal-f{padding:12px 18px 16px;display:flex;gap:9px;justify-content:flex-end;border-top:1px solid var(--line)}
+
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);background:var(--ink);color:var(--paper);padding:11px 17px;border-radius:9px;z-index:80;box-shadow:var(--shadow-2);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;font-size:13px;max-width:90vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast b{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+.note{font-size:11.5px;color:var(--ink-3);line-height:1.65;border-left:2px solid var(--line-strong);padding-left:10px}
+
+@media (max-width:1080px){
+  .bill{grid-template-columns:1fr}
+  .cart{position:static;max-height:none}
+}
+@media (max-width:820px){
+  .app{grid-template-columns:1fr}
+  .side{position:static;height:auto;flex-direction:row;align-items:center;overflow-x:auto;padding:8px 12px;gap:4px}
+  .brand{padding:0 12px 0 2px;flex:none}
+  .brand span{display:none}
+  .navbtn{width:auto;white-space:nowrap;padding:7px 11px}
+  .side-foot{display:none}
+  .view{padding:18px 14px 56px}
+  .topbar{padding:12px 14px}
+}
+</style>
+
+<div class="app">
+  <nav class="side" aria-label="主导航">
+    <div class="brand"><b>布单</b><span>Bu Dan · MVP</span></div>
+    <button class="navbtn" data-view="dash" aria-current="true"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.8" y="1.8" width="5" height="5" rx="1"/><rect x="9.2" y="1.8" width="5" height="5" rx="1"/><rect x="1.8" y="9.2" width="5" height="5" rx="1"/><rect x="9.2" y="9.2" width="5" height="5" rx="1"/></svg>看板</button>
+    <button class="navbtn" data-view="bill"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 1.8h10v12.4l-2-1.4-1.5 1.4L8 12.8l-1.5 1.4L5 12.8l-2 1.4z"/><path d="M5.6 5.4h4.8M5.6 8.2h4.8"/></svg>开单</button>
+    <button class="navbtn" data-view="stock"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4.6 8 1.8l6 2.8v6.8L8 14.2l-6-2.8z"/><path d="M2 4.6 8 7.4l6-2.8M8 7.4v6.8"/></svg>库存</button>
+    <button class="navbtn" data-view="ar"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.8" y="3.4" width="12.4" height="9.2" rx="1.4"/><path d="M1.8 6.6h12.4M4.4 10h3"/></svg>往来对账</button>
+    <button class="navbtn" data-view="rep"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13.6h12"/><path d="M4.2 13.6V8M7.4 13.6V4.2M10.6 13.6V6.4M13 13.6v-3"/></svg>报表</button>
+    <div class="side-foot">
+      <button class="btn sm" id="btn-reset">重置演示数据</button>
+      <p class="side-note">演示用原型，数据存在浏览器内存里，刷新即恢复初始状态。</p>
+    </div>
+  </nav>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="pg-title">经营看板</h1>
+        <div class="sub" id="pg-sub"></div>
+      </div>
+      <div class="spacer"></div>
+      <span class="demo-chip">演示数据 · 非真实经营数据</span>
+    </header>
+    <main class="view" id="view"></main>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+  <div class="drawer-h">
+    <h2 id="drawer-title">对账单</h2><div class="spacer"></div>
+    <button class="btn sm" id="drawer-close">关闭</button>
+  </div>
+  <div class="drawer-b" id="drawer-body"></div>
+</aside>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal-h"><h2 id="modal-title"></h2><p id="modal-sub"></p></div>
+  <div class="modal-b" id="modal-body"></div>
+  <div class="modal-f" id="modal-foot"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   1. 演示数据种子
+   ============================================================ */
+let seed = 20260808;
+function rnd(){ seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+function ri(a,b){ return a + Math.floor(rnd()*(b-a+1)); }
+function pick(a){ return a[Math.floor(rnd()*a.length)]; }
+
+const TODAY = new Date(2026,7,8);          // 演示基准日 2026-08-08
+const dayMs = 86400000;
+function dOff(n){ return new Date(TODAY.getTime() - n*dayMs); }
+function ymd(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function md(d){ return (d.getMonth()+1)+"/"+d.getDate(); }
+function daysBetween(a,b){ return Math.round((b-a)/dayMs); }
+
+const SIZE_GROUPS = {
+  cloth:["S","M","L","XL"],
+  clothS:["S","M","L"],
+  denim:["26","27","28","29","30"],
+  outer:["M","L","XL"]
+};
+const RUNS = {
+  cloth:{S:1,M:2,L:2,XL:1},
+  clothS:{S:1,M:2,L:1},
+  denim:{26:1,27:2,28:2,29:2,30:1},
+  outer:{M:2,L:2,XL:1}
+};
+
+const STYLES = [
+  {id:"S1",no:"A1023",name:"桑蚕丝方领连衣裙",cat:"连衣裙",season:"26夏",sg:"cloth",cost:118,price:215,age:36,
+   colors:[["米白","#efe9dd"],["雾蓝","#9fb2c4"],["墨黑","#2b2b2f"]]},
+  {id:"S2",no:"B2078",name:"高腰阔腿牛仔裤",cat:"裤装",season:"26春",sg:"denim",cost:74,price:139,age:96,
+   colors:[["深蓝","#3d5675"],["浅蓝","#9db6cf"]]},
+  {id:"S3",no:"C3011",name:"醋酸缎面衬衫",cat:"衬衫",season:"26夏",sg:"cloth",cost:62,price:118,age:21,
+   colors:[["杏色","#e2cdb2"],["墨绿","#3d5548"],["本白","#f2efe8"]]},
+  {id:"S4",no:"D4402",name:"华夫格针织开衫",cat:"针织",season:"25秋",sg:"clothS",cost:88,price:158,age:214,
+   colors:[["燕麦","#d9cfbc"],["藕粉","#dcbcbd"],["炭灰","#4a4a50"]]},
+  {id:"S5",no:"E5120",name:"真丝吊带背心",cat:"背心",season:"26夏",sg:"clothS",cost:46,price:92,age:14,
+   colors:[["香槟","#e8d9c0"],["墨黑","#2b2b2f"],["正红","#a8352f"]]},
+  {id:"S6",no:"F6033",name:"亚麻直筒半裙",cat:"半裙",season:"26夏",sg:"cloth",cost:58,price:112,age:48,
+   colors:[["卡其","#c3b291"],["雾霾蓝","#8fa3b5"]]},
+  {id:"S7",no:"G7101",name:"冰丝防晒外套",cat:"外套",season:"26夏",sg:"outer",cost:52,price:99,age:9,
+   colors:[["本白","#f2efe8"],["杏色","#e2cdb2"],["墨黑","#2b2b2f"]]},
+  {id:"S8",no:"H8250",name:"提花小香风套装",cat:"套装",season:"26春",sg:"clothS",cost:165,price:298,age:128,
+   colors:[["米色","#e4dcc9"],["浅粉","#e6c8cb"]]}
+];
+
+const CUSTOMERS = [
+  {id:"C1",name:"十三行 · 陈姐女装",level:"VIP",disc:.92,term:30,limit:50000,ch:"档口"},
+  {id:"C2",name:"沙河 · 阿龙服饰",level:"一级",disc:.95,term:15,limit:30000,ch:"档口"},
+  {id:"C3",name:"四季青 · 圆圆家",level:"一级",disc:.95,term:30,limit:40000,ch:"微信"},
+  {id:"C4",name:"常熟 · 美惠精品",level:"二级",disc:1,term:0,limit:0,ch:"档口"},
+  {id:"C5",name:"抖音 · 小鹿严选",level:"VIP",disc:.9,term:45,limit:80000,ch:"电商"},
+  {id:"C6",name:"郑州 · 银基王姐",level:"一级",disc:.95,term:30,limit:25000,ch:"微信"},
+  {id:"C7",name:"拼多多 · 衣佰惠",level:"二级",disc:1,term:0,limit:0,ch:"电商"}
+];
+
+let DB;
+function sk(sid,c,z){ return sid+"|"+c+"|"+z; }
+
+function buildDB(){
+  seed = 20260808;
+  const db = { stock:{}, docs:[], pays:[], setts:[], seqOut:0, seqRet:0, seqPay:0 };
+
+  STYLES.forEach(st=>{
+    const sizes = SIZE_GROUPS[st.sg];
+    st.colors.forEach((c,ci)=>{
+      sizes.forEach((z,zi)=>{
+        // 中间码多、两端码少；老款和部分色码故意断货，制造真实的断码/滞销场景
+        const mid = (sizes.length-1)/2;
+        const bell = 1 - Math.abs(zi-mid)/(mid+1.1);
+        let q = Math.round(ri(14,52) * bell * (st.age>150?0.35:1) * (ci===st.colors.length-1?0.75:1));
+        if(st.age>150 && rnd()<0.34) q = 0;
+        if(st.age>90 && zi===0 && rnd()<0.5) q = 0;
+        db.stock[sk(st.id,c[0],z)] = { qty:Math.max(0,q), cost:Math.round(st.cost*(0.94+rnd()*0.12)) };
+      });
+    });
+  });
+
+  // 历史出货单：覆盖近 115 天，制造账龄分布
+  const hist = [
+    [108,"C2",2],[101,"C6",3],[94,"C1",2],[88,"C5",4],[76,"C3",3],[71,"C2",2],
+    [63,"C1",3],[58,"C6",2],[51,"C5",3],[44,"C3",2],[38,"C1",4],[33,"C4",2],
+    [27,"C5",3],[22,"C2",2],[18,"C1",3],[14,"C3",3],[11,"C7",2],[8,"C6",2],
+    [6,"C5",4],[5,"C1",2],[4,"C4",2],[3,"C3",3],[2,"C1",3],[1,"C2",2],[0,"C5",3],[0,"C1",2]
+  ];
+  hist.forEach(([ago,cid,n])=>{
+    const cust = CUSTOMERS.find(c=>c.id===cid);
+    const date = dOff(ago);
+    const lines = [];
+    const used = new Set();
+    for(let i=0;i<n;i++){
+      let st; let guard=0;
+      do{ st = pick(STYLES); guard++; }while(used.has(st.id) && guard<9);
+      used.add(st.id);
+      const col = pick(st.colors)[0];
+      const sizes = SIZE_GROUPS[st.sg];
+      const run = RUNS[st.sg];
+      const hands = ri(2,6);
+      // 老款走清仓价：库龄越长砍得越狠，最老的一批甚至低于成本甩货
+      let px = Math.round(st.price*cust.disc);
+      if(st.age>150) px = Math.round(st.cost*(0.82+rnd()*0.14));
+      else if(st.age>90 && rnd()<0.6) px = Math.round(st.price*cust.disc*(0.55+rnd()*0.14));
+      sizes.forEach(z=>{
+        const q = (run[z]||0)*hands;
+        if(q>0) lines.push({ sid:st.id, color:col, size:z, qty:q, price:px,
+          cost:(db.stock[sk(st.id,col,z)]||{cost:st.cost}).cost });
+      });
+    }
+    const amount = lines.reduce((s,l)=>s+l.qty*l.price,0);
+    const discount = rnd()<0.35 ? Math.round(amount*0.02/10)*10 : 0;
+    const freight = cust.ch==="电商" ? ri(30,90) : (rnd()<0.4?ri(20,60):0);
+    const cost = lines.reduce((s,l)=>s+l.qty*l.cost,0);
+    db.docs.push({
+      id:"D"+(++db.seqOut), no:"XS"+ymd(date).replace(/-/g,"")+"-"+String(db.seqOut).padStart(3,"0"),
+      type:"OUT", date, cid, ch:cust.ch, lines, amount, discount, freight, freightMine:cust.ch==="电商",
+      final:amount-discount, cost, settled:0,
+      due:new Date(date.getTime()+cust.term*dayMs)
+    });
+  });
+
+  // 历史退货单：演示"关联原单、按原单成本冲回"，并让退货率这一列有意义
+  const rets = [];
+  ["C3","C5","C2"].forEach(cid=>{
+    const src = db.docs.find(d=>d.cid===cid && daysBetween(d.date,TODAY)>25 && d.lines.length>=2);
+    if(!src) return;
+    const rdate = new Date(src.date.getTime()+ri(6,14)*dayMs);
+    const rl = src.lines.slice(0,ri(3,5)).map(l=>({...l, qty:Math.max(1,Math.round(l.qty*(0.45+rnd()*0.4)))}));
+    const ramt = rl.reduce((s,l)=>s+l.qty*l.price,0);
+    const doc = { id:"D"+(++db.seqOut), no:"XT"+ymd(rdate).replace(/-/g,"")+"-"+String(++db.seqRet).padStart(3,"0"),
+      type:"RET", date:rdate, cid:src.cid, ch:src.ch, srcId:src.id, srcNo:src.no, lines:rl,
+      amount:-ramt, discount:0, freight:0, freightMine:false, final:-ramt,
+      cost:-rl.reduce((s,l)=>s+l.qty*l.cost,0), settled:0, due:rdate };
+    db.docs.push(doc); rets.push(doc);
+    rl.forEach(l=>{ const k=sk(l.sid,l.color,l.size); if(db.stock[k]) db.stock[k].qty += l.qty; });
+  });
+
+  // 历史收款：越老的单结清率越高；现结客户当场结清
+  db.docs.filter(d=>d.type==="OUT").forEach(d=>{
+    const cust = CUSTOMERS.find(c=>c.id===d.cid);
+    const ago = daysBetween(d.date,TODAY);
+    let ratio;
+    if(cust.term===0) ratio = 1;
+    else if(ago>85) ratio = rnd()<0.5 ? 1 : rnd()*0.45;   // 留下一部分陈年老账，90+ 桶才有内容
+    else if(ago>55) ratio = rnd()<0.6 ? 1 : rnd()*0.7;
+    else if(ago>30) ratio = rnd()<0.4 ? 1 : rnd()*0.6;
+    else if(ago>12) ratio = rnd()<0.3 ? 1 : rnd()*0.4;
+    else ratio = 0;
+    // 全额结清必须精确到分，取整只用于"付了个整数"的部分付款场景
+    const amt = ratio>=1 ? d.final : Math.round(d.final*ratio/10)*10;
+    if(amt>0){
+      const pdate = dOff(Math.max(0,ago-ri(2,10)));
+      const p = { id:"P"+(++db.seqPay), no:"SK"+ymd(pdate).replace(/-/g,"")+"-"+String(db.seqPay).padStart(3,"0"),
+        date:pdate, cid:d.cid, acct:cust.ch==="电商"?"银行":pick(["微信","支付宝","现金"]),
+        amount:amt, settled:amt };
+      db.pays.push(p);
+      db.setts.push({ pid:p.id, did:d.id, amt });
+      d.settled += amt;
+    }
+  });
+  // 退货产生的负数应收与原单的正数应收互相核销（退货抵货款）
+  rets.forEach(ret=>{
+    const src = db.docs.find(d=>d.id===ret.srcId);
+    if(!src) return;
+    const off = Math.min(-ret.final, src.final - src.settled);
+    if(off > 0){ ret.settled = -off; src.settled += off; }
+  });
+
+  return db;
+}
+
+/* ============================================================
+   2. 计算口径（对应需求文档 04 章）
+   ============================================================ */
+const styleOf = id => STYLES.find(s=>s.id===id);
+const custOf  = id => CUSTOMERS.find(c=>c.id===id);
+const balOf   = d  => Math.round((d.final - d.settled)*100)/100;
+
+function grossOf(d){                       // 毛利 = 净销售额 − 销售成本 − 我方承担的直接费用
+  return d.final - d.cost - (d.freightMine ? d.freight : 0);
+}
+function arOf(cid){ return DB.docs.filter(d=>d.cid===cid).reduce((s,d)=>s+balOf(d),0); }
+function prepayOf(cid){ return DB.pays.filter(p=>p.cid===cid).reduce((s,p)=>s+(p.amount-p.settled),0); }
+function netOf(cid){ return arOf(cid) - prepayOf(cid); }
+function openDocs(cid){ return DB.docs.filter(d=>d.cid===cid && Math.abs(balOf(d))>0.004).sort((a,b)=>a.due-b.due); }
+
+const BUCKETS = [
+  {k:"未到期", test:d=>d.due>TODAY},
+  {k:"0–30天", test:d=>daysBetween(d.date,TODAY)<=30},
+  {k:"31–60天",test:d=>daysBetween(d.date,TODAY)<=60},
+  {k:"61–90天",test:d=>daysBetween(d.date,TODAY)<=90},
+  {k:"90天以上",test:()=>true}
+];
+const BUCKET_VAR = ["--seq-1","--seq-2","--seq-3","--seq-4","--seq-5"];
+function agingOf(cid){
+  // 账龄桶只统计正的未结清余额；退货形成的负余额单独体现在净往来里，
+  // 混进桶里会让"90天以上"出现负数，那是没有意义的数字。
+  const out = [0,0,0,0,0];
+  openDocs(cid).forEach(d=>{ const b = balOf(d); if(b<=0) return;
+    const i = BUCKETS.findIndex(x=>x.test(d)); out[i<0?4:i] += b; });
+  return out;
+}
+function overdueOf(cid){
+  return openDocs(cid).filter(d=>d.due<=TODAY).reduce((s,d)=>s+Math.max(0,balOf(d)),0);
+}
+
+function stockOf(sid){
+  const st = styleOf(sid), sizes = SIZE_GROUPS[st.sg];
+  let qty=0, val=0, broken=0, total=0;
+  st.colors.forEach(c=>sizes.forEach(z=>{
+    const s = DB.stock[sk(sid,c[0],z)] || {qty:0,cost:st.cost};
+    qty += s.qty; val += s.qty*s.cost; total++; if(s.qty<=0) broken++;
+  }));
+  return { qty, val, brokenRate: broken/total };
+}
+function soldQty(sid,days){
+  return DB.docs.filter(d=>daysBetween(d.date,TODAY)<=days)
+    .reduce((s,d)=>s+d.lines.filter(l=>l.sid===sid).reduce((t,l)=>t+l.qty*(d.type==="RET"?-1:1),0),0);
+}
+function retRate(sid,days){
+  let out=0, ret=0;
+  DB.docs.filter(d=>daysBetween(d.date,TODAY)<=days).forEach(d=>d.lines.forEach(l=>{
+    if(l.sid!==sid) return; if(d.type==="RET") ret+=l.qty; else out+=l.qty; }));
+  return out? ret/out : 0;
+}
+function styleFlags(sid){
+  const st = styleOf(sid), s = stockOf(sid), sold30 = soldQty(sid,30), f = [];
+  if(s.qty>0 && st.age>90) f.push({t:"crit",x:"长库龄 "+st.age+" 天"});
+  if(s.qty>0 && sold30<=0) f.push({t:"crit",x:"近30天零动销"});
+  if(s.qty>0 && s.brokenRate>=0.4) f.push({t:"warn",x:"断码 "+Math.round(s.brokenRate*100)+"%"});
+  const rr = retRate(sid,90);
+  if(rr>0.1) f.push({t:"warn",x:"高退货 "+Math.round(rr*100)+"%"});
+  if(!f.length && sold30>0) f.push({t:"good",x:"动销正常"});
+  return f;
+}
+
+/* ============================================================
+   3. 工具
+   ============================================================ */
+const $  = s => document.querySelector(s);
+const el = (h)=>{ const t=document.createElement("template"); t.innerHTML=h.trim(); return t.content.firstElementChild; };
+function money(n){ const v = Math.round(n); return (v<0?"-":"")+"¥"+Math.abs(v).toLocaleString("zh-CN"); }
+function money2(n){ return (n<0?"-":"")+"¥"+Math.abs(n).toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+let toastTimer;
+function toast(html){
+  const t = $("#toast"); t.innerHTML = html; t.classList.add("on");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("on"), 4200);
+}
+
+/* ============================================================
+   4. 看板
+   ============================================================ */
+function viewDash(){
+  const outs = DB.docs.filter(d=>d.type==="OUT");
+  const todays = outs.filter(d=>daysBetween(d.date,TODAY)===0);
+  const mtd = DB.docs.filter(d=>d.date.getMonth()===TODAY.getMonth() && d.date.getFullYear()===TODAY.getFullYear());
+  const mSale = mtd.reduce((s,d)=>s+d.final,0);
+  const mProfit = mtd.reduce((s,d)=>s+grossOf(d),0);
+  const arTotal = CUSTOMERS.reduce((s,c)=>s+arOf(c.id),0);
+  const odTotal = CUSTOMERS.reduce((s,c)=>s+overdueOf(c.id),0);
+  const stkVal = STYLES.reduce((s,st)=>s+stockOf(st.id).val,0);
+  const stkQty = STYLES.reduce((s,st)=>s+stockOf(st.id).qty,0);
+
+  const days = [];
+  for(let i=6;i>=0;i--){
+    const d = dOff(i);
+    days.push({ d, v: DB.docs.filter(x=>daysBetween(x.date,TODAY)===i).reduce((s,x)=>s+x.final,0) });
+  }
+
+  const alerts = [];
+  CUSTOMERS.forEach(c=>{ const o = overdueOf(c.id);
+    if(o>=100){ const worst = openDocs(c.id).filter(d=>d.due<=TODAY)[0];
+      alerts.push({t:"crit",title:c.name,desc:"逾期 "+money(o)+" · 最早 "+ymd(worst.date)+" 出货，账期已过 "+daysBetween(worst.due,TODAY)+" 天",act:()=>{nav("ar");openStatement(c.id);}});} });
+  STYLES.forEach(st=>{ const f = styleFlags(st.id).filter(x=>x.t!=="good"); const s = stockOf(st.id);
+    if(f.length && s.qty>0) alerts.push({t:f[0].t,title:st.no+" "+st.name,desc:f.map(x=>x.x).join(" · ")+" · 占用资金 "+money(s.val),act:()=>{nav("stock");}}); });
+  alerts.sort((a,b)=>(a.t==="crit"?0:1)-(b.t==="crit"?0:1));
+
+  const v = $("#view");
+  v.innerHTML = "";
+  v.append(el(`<div class="grid" style="grid-template-columns:1fr">
+    <div class="guide">
+      <h2>演示导览 · 建议按这个顺序点</h2>
+      <p>这是一个可操作的原型：你录的单会真的扣库存、生成应收、算出毛利。看到不对的地方，直接说"这里我们不是这么做的"。</p>
+      <ol>
+        <li><b>开单</b> — 选客户和款式，用「颜色 × 尺码」矩阵或「按手走份」录一单，看看是不是你要的开单速度</li>
+        <li><b>库存</b> — 回来看刚才那个款的色码矩阵，数量已经扣掉了，断码的格子是红的</li>
+        <li><b>往来对账</b> — 找一个逾期客户点进去，看对账单；再点「收款核销」，用一笔钱抵掉多张单</li>
+        <li><b>报表</b> — 看哪个款在赚钱、哪个款在压货</li>
+      </ol>
+    </div></div>`));
+
+  v.append(el(`<div class="kpis" style="margin-top:14px">
+    <div class="kpi"><span class="lab">今日出货</span><span class="val">${money(todays.reduce((s,d)=>s+d.final,0))}</span>
+      <span class="foot">${todays.length} 单 · ${todays.reduce((s,d)=>s+d.lines.reduce((t,l)=>t+l.qty,0),0)} 件</span></div>
+    <div class="kpi"><span class="lab">本月销售额</span><span class="val">${money(mSale)}</span>
+      <span class="foot">毛利 ${money(mProfit)} · 毛利率 ${mSale?Math.round(mProfit/mSale*100):0}%</span></div>
+    <div class="kpi"><span class="lab">应收余额</span><span class="val">${money(arTotal)}</span>
+      <span class="foot">${odTotal>0?`<span class="pill crit">逾期 ${money(odTotal)}</span>`:`<span class="pill good">无逾期</span>`}</span></div>
+    <div class="kpi"><span class="lab">库存金额</span><span class="val">${money(stkVal)}</span>
+      <span class="foot">${stkQty.toLocaleString()} 件 · ${STYLES.length} 个款</span></div>
+    <div class="kpi"><span class="lab">待处理预警</span><span class="val">${alerts.length}<small> 条</small></span>
+      <span class="foot">逾期 ${alerts.filter(a=>a.t==="crit"&&a.desc.includes("逾期")).length} · 库存 ${alerts.filter(a=>!a.desc.includes("逾期")).length}</span></div>
+  </div>`));
+
+  const grid = el(`<div class="grid" style="grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);margin-top:14px;align-items:start"></div>`);
+
+  const max = Math.max(...days.map(d=>d.v), 1);
+  const W = 560, H = 78, pad = 6;
+  const pts = days.map((d,i)=>[pad + i*(W-pad*2)/(days.length-1), H-8 - (d.v/max)*(H-26)]);
+  const line = pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
+  const area = line+` L${pts[pts.length-1][0].toFixed(1)} ${H-4} L${pts[0][0].toFixed(1)} ${H-4} Z`;
+  const trend = el(`<div class="card"><div class="card-h"><h2>近 7 天出货金额</h2><span class="hint">含退货冲减</span></div>
+    <div class="card-b">
+      <svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="近7天出货金额趋势">
+        <line x1="0" y1="${H-4}" x2="${W}" y2="${H-4}" stroke="var(--line)" stroke-width="1"/>
+        <path d="${area}" fill="var(--accent)" opacity=".13"/>
+        <path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="${pts[pts.length-1][0].toFixed(1)}" cy="${pts[pts.length-1][1].toFixed(1)}" r="4"
+          fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/>
+      </svg>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3)" class="num">
+        ${days.map(d=>`<span>${md(d.d)}</span>`).join("")}
+      </div>
+      <div style="margin-top:9px;font-size:12.5px;color:var(--ink-2)">今日 <b class="num">${money(days[6].v)}</b> · 7 天合计 <b class="num">${money(days.reduce((s,d)=>s+d.v,0))}</b></div>
+    </div></div>`);
+  grid.append(trend);
+
+  const todo = el(`<div class="card"><div class="card-h"><h2>待办与预警</h2><span class="hint">点任意一条跳到处理页</span></div>
+    <div class="card-b"><div class="todo"></div></div></div>`);
+  const list = todo.querySelector(".todo");
+  if(!alerts.length) list.append(el(`<div class="empty">暂无预警。</div>`));
+  alerts.slice(0,7).forEach(a=>{
+    const row = el(`<div class="todo-row">
+      <i class="stripe" style="background:var(--${a.t==="crit"?"crit":"warn"})"></i>
+      <div class="txt"><b>${esc(a.title)}</b><div>${esc(a.desc)}</div></div>
+      <button class="btn sm">处理</button></div>`);
+    row.querySelector("button").onclick = a.act;
+    list.append(row);
+  });
+  grid.append(todo);
+  v.append(grid);
+
+  v.append(el(`<p class="note" style="margin-top:16px">口径：毛利 = 净销售额 − 销售成本（移动加权平均）− 我方承担的运费；账龄按单据日期起算；金额按含税价演示。这些口径都可以按你们的算法改。</p>`));
+}
+
+/* ============================================================
+   5. 开单
+   ============================================================ */
+let bill = { cid:"C1", sid:"S1", lines:[], discount:0, freight:0, freightMine:false, settleNow:false };
+
+function billKey(l){ return l.sid+"|"+l.color+"|"+l.size; }
+function billQty(){ return bill.lines.reduce((s,l)=>s+l.qty,0); }
+function billAmt(){ return bill.lines.reduce((s,l)=>s+l.qty*l.price,0); }
+function billCost(){ return bill.lines.reduce((s,l)=>s+l.qty*(DB.stock[billKey(l)]?.cost ?? styleOf(l.sid).cost),0); }
+function billFinal(){ return billAmt() - bill.discount; }
+
+function viewBill(){
+  const v = $("#view"); v.innerHTML = "";
+  const wrap = el(`<div class="bill"></div>`);
+
+  /* ---- 左：选款 + 矩阵 ---- */
+  const left = el(`<div class="grid" style="grid-template-columns:1fr"></div>`);
+
+  const cust = custOf(bill.cid);
+  const net = netOf(bill.cid), used = Math.max(0,net), pct = cust.limit ? Math.min(100, used/cust.limit*100) : 0;
+  const od = overdueOf(bill.cid);
+  const cc = el(`<div class="card"><div class="card-b" style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end">
+      <label style="flex:1;min-width:210px"><div class="sect-title">客户</div>
+        <select class="inp" id="f-cust">${CUSTOMERS.map(c=>`<option value="${c.id}" ${c.id===bill.cid?"selected":""}>${esc(c.name)}</option>`).join("")}</select></label>
+      <div style="flex:1;min-width:210px">
+        <div class="sect-title">价格与账期</div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
+          <span class="pill acc">${cust.level} · ${Math.round(cust.disc*100)}折价</span>
+          <span class="pill mute">${cust.term? "月结 "+cust.term+" 天":"现结"}</span>
+          ${od>0?`<span class="pill crit">逾期 ${money(od)}</span>`:""}
+        </div></div>
+      <div style="flex:1;min-width:210px">
+        <div class="sect-title">信用额度</div>
+        ${cust.limit
+          ? `<div style="font-size:12.5px" class="num">已占用 ${money(used)} / ${money(cust.limit)}</div>
+             <div class="creditbar"><i style="width:${pct}%;background:var(--${pct>90?"crit":pct>70?"warn":"accent"})"></i></div>`
+          : `<div style="font-size:12.5px;color:var(--ink-3)">现结客户，不挂账</div>`}
+      </div></div></div>`);
+  cc.querySelector("#f-cust").onchange = e=>{
+    bill.cid = e.target.value;
+    const c = custOf(bill.cid);
+    bill.lines.forEach(l=>{ l.price = Math.round(styleOf(l.sid).price*c.disc); });
+    bill.settleNow = c.term===0;
+    viewBill();
+  };
+  left.append(cc);
+
+  const sc = el(`<div class="card"><div class="card-h"><h2>选择款式</h2><span class="hint">点一个款，下面出「颜色 × 尺码」矩阵</span></div>
+    <div class="card-b"><div class="stylegrid"></div></div></div>`);
+  const sg = sc.querySelector(".stylegrid");
+  STYLES.forEach(st=>{
+    const s = stockOf(st.id);
+    const b = el(`<button class="stylecard" aria-pressed="${st.id===bill.sid}">
+      <div class="swatches">${st.colors.map(c=>`<i class="sw" style="background:${c[1]}" title="${esc(c[0])}"></i>`).join("")}</div>
+      <div class="no">${st.no}</div><div class="nm">${esc(st.name)}</div>
+      <div class="px">${money(Math.round(st.price*cust.disc))}<span style="color:var(--ink-3);font-weight:400"> /件</span></div>
+      <div class="qt num">库存 ${s.qty} 件</div></button>`);
+    b.onclick = ()=>{ bill.sid = st.id; viewBill(); };
+    sg.append(b);
+  });
+  left.append(sc);
+
+  const st = styleOf(bill.sid), sizes = SIZE_GROUPS[st.sg], run = RUNS[st.sg];
+  const runTxt = sizes.filter(z=>run[z]).map(z=>z+"×"+run[z]).join(" ");
+  const mc = el(`<div class="card"><div class="card-h"><h2>${st.no} ${esc(st.name)}</h2>
+      <span class="hint">格子里填件数；下方"走份"按 ${runTxt} 的配比自动填一手</span></div>
+    <div class="card-b">
+      <div class="tblwrap"><table class="matrix"><thead><tr><th>颜色 \\ 尺码</th>${sizes.map(z=>`<th>${z}</th>`).join("")}<th>小计</th></tr></thead><tbody></tbody></table></div>
+      <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:13px;padding-top:13px;border-top:1px solid var(--line)">
+        <span style="font-size:12.5px;color:var(--ink-2)">按手走份：</span>
+        <select class="inp" id="run-color" style="width:auto">${st.colors.map(c=>`<option>${esc(c[0])}</option>`).join("")}</select>
+        <input class="inp num" id="run-hands" type="number" min="1" value="2" style="width:74px">
+        <span style="font-size:12.5px;color:var(--ink-2)">手</span>
+        <button class="btn sm" id="run-add">填入矩阵</button>
+        <div class="spacer"></div>
+        <button class="btn primary" id="mx-add">加入单据</button>
+      </div></div></div>`);
+  const tb = mc.querySelector("tbody");
+  st.colors.forEach(c=>{
+    const tr = el(`<tr><td><div class="colorcell"><i class="sw" style="background:${c[1]}"></i>${esc(c[0])}</div></td>
+      ${sizes.map(z=>{
+        const s = DB.stock[sk(st.id,c[0],z)]||{qty:0};
+        const cls = s.qty<=0?"zero":s.qty<10?"low":"";
+        return `<td><input class="mx num" type="number" min="0" data-c="${esc(c[0])}" data-z="${z}" placeholder="0">
+          <span class="avail ${cls}">${s.qty<=0?"断码":"可售 "+s.qty}</span></td>`;
+      }).join("")}<td class="num sub" style="font-weight:600">0</td></tr>`);
+    tb.append(tr);
+  });
+  function subtotals(){
+    tb.querySelectorAll("tr").forEach(tr=>{
+      let n=0; tr.querySelectorAll("input.mx").forEach(i=>n += (+i.value||0));
+      tr.querySelector(".sub").textContent = n||"0";
+    });
+  }
+  tb.addEventListener("input", subtotals);
+  mc.querySelector("#run-add").onclick = ()=>{
+    const col = mc.querySelector("#run-color").value, hands = +mc.querySelector("#run-hands").value||1;
+    tb.querySelectorAll("input.mx").forEach(i=>{
+      if(i.dataset.c===col && run[i.dataset.z]) i.value = (+i.value||0) + run[i.dataset.z]*hands;
+    });
+    subtotals();
+  };
+  mc.querySelector("#mx-add").onclick = ()=>{
+    let added = 0, over = [];
+    tb.querySelectorAll("input.mx").forEach(i=>{
+      const q = +i.value||0; if(q<=0) return;
+      const c = i.dataset.c, z = i.dataset.z, k = sk(st.id,c,z);
+      const have = DB.stock[k]?.qty ?? 0;
+      const already = bill.lines.filter(l=>billKey(l)===k).reduce((s,l)=>s+l.qty,0);
+      if(already+q > have){ over.push(`${c}/${z} 可售 ${have}`); return; }
+      const ex = bill.lines.find(l=>billKey(l)===k);
+      if(ex) ex.qty += q; else bill.lines.push({ sid:st.id, color:c, size:z, qty:q, price:Math.round(st.price*custOf(bill.cid).disc) });
+      added += q;
+    });
+    if(over.length) toast(`有 ${over.length} 个色码库存不足，已跳过：${esc(over.slice(0,3).join("、"))}`);
+    else if(added) toast(`已加入 <b>${added}</b> 件`);
+    else toast("先在矩阵里填数量");
+    viewBill();
+  };
+  left.append(mc);
+  wrap.append(left);
+
+  /* ---- 右：购物车 ---- */
+  const cartCard = el(`<div class="card cart"><div class="card-h"><h2>本单明细</h2><span class="hint" id="cart-cnt"></span></div>
+    <div class="card-b" style="display:flex;flex-direction:column;gap:10px;min-height:0">
+      <div class="cartlines"></div>
+      <div>
+        <div class="sumrow"><span class="k">货款合计（${billQty()} 件）</span><span class="v">${money2(billAmt())}</span></div>
+        <div class="sumrow"><span class="k">整单折扣</span>
+          <span class="v"><input class="inp num" id="f-disc" type="number" min="0" value="${bill.discount}" style="width:106px;text-align:right"></span></div>
+        <div class="sumrow"><span class="k">运费</span>
+          <span class="v"><input class="inp num" id="f-freight" type="number" min="0" value="${bill.freight}" style="width:106px;text-align:right"></span></div>
+        <label class="sumrow" style="cursor:pointer"><span class="k">运费我方承担（进毛利）</span>
+          <span class="v"><input type="checkbox" id="f-fm" ${bill.freightMine?"checked":""}></span></label>
+        <label class="sumrow" style="cursor:pointer"><span class="k">当场结清（否则挂账）</span>
+          <span class="v"><input type="checkbox" id="f-now" ${bill.settleNow?"checked":""}></span></label>
+        <div class="sumrow total"><span>应收</span><span class="v">${money2(billFinal())}</span></div>
+        <div class="sumrow"><span class="k">预估毛利</span>
+          <span class="v" style="color:var(--good)">${money2(billFinal()-billCost()-(bill.freightMine?bill.freight:0))}
+            <span style="color:var(--ink-3);font-weight:400">${billFinal()?" · "+Math.round((billFinal()-billCost()-(bill.freightMine?bill.freight:0))/billFinal()*100)+"%":""}</span></span></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn" id="b-clear" style="flex:none">清空</button>
+        <button class="btn primary" id="b-save" style="flex:1">确认开单</button>
+      </div>
+      <p class="note">整单折扣会按行金额比例摊回每一行，所以款式毛利排行不会因为打折而失真。</p>
+    </div></div>`);
+  const cl = cartCard.querySelector(".cartlines");
+  cartCard.querySelector("#cart-cnt").textContent = bill.lines.length
+    ? billQty()+" 件 · "+new Set(bill.lines.map(l=>l.sid)).size+" 个款" : "";
+  if(!bill.lines.length) cl.append(el(`<div class="empty">还没有明细。<br>左边选款 → 填矩阵 → 加入单据。</div>`));
+  // 按 款+色 分组展示，更接近实际单据
+  const groups = {};
+  bill.lines.forEach(l=>{ const g = l.sid+"|"+l.color; (groups[g] = groups[g]||[]).push(l); });
+  Object.entries(groups).forEach(([g,ls])=>{
+    const s2 = styleOf(ls[0].sid);
+    const q = ls.reduce((a,l)=>a+l.qty,0), amt = ls.reduce((a,l)=>a+l.qty*l.price,0);
+    const row = el(`<div class="cartline">
+      <i class="sw" style="background:${s2.colors.find(c=>c[0]===ls[0].color)[1]};flex:none"></i>
+      <div class="g"><b>${s2.no} ${esc(ls[0].color)}</b>
+        <span>${ls.map(l=>l.size+"×"+l.qty).join("  ")} · 共 ${q} 件 · ${money(ls[0].price)}/件</span></div>
+      <div class="amt">${money(amt)}</div>
+      <button class="btn sm" title="移除">×</button></div>`);
+    row.querySelector("button").onclick = ()=>{ bill.lines = bill.lines.filter(l=>l.sid+"|"+l.color!==g); viewBill(); };
+    cl.append(row);
+  });
+  cartCard.querySelector("#f-disc").onchange = e=>{ bill.discount = Math.max(0,+e.target.value||0); viewBill(); };
+  cartCard.querySelector("#f-freight").onchange = e=>{ bill.freight = Math.max(0,+e.target.value||0); viewBill(); };
+  cartCard.querySelector("#f-fm").onchange = e=>{ bill.freightMine = e.target.checked; viewBill(); };
+  cartCard.querySelector("#f-now").onchange = e=>{ bill.settleNow = e.target.checked; };
+  cartCard.querySelector("#b-clear").onclick = ()=>{ bill.lines=[]; bill.discount=0; bill.freight=0; viewBill(); };
+  cartCard.querySelector("#b-save").onclick = saveBill;
+  cartCard.querySelector("#b-save").disabled = !bill.lines.length;
+  wrap.append(cartCard);
+  v.append(wrap);
+}
+
+function saveBill(){
+  const cust = custOf(bill.cid);
+  const amt = billAmt(), fin = billFinal();
+  // 信用检查
+  if(!bill.settleNow && cust.limit && netOf(bill.cid)+fin > cust.limit){
+    return confirmBox("超出信用额度",
+      `${esc(cust.name)} 当前占用 ${money(netOf(bill.cid))}，本单 ${money(fin)}，合计超出额度 ${money(cust.limit)}。`,
+      "仍然开单", doSave);
+  }
+  if(!bill.settleNow && overdueOf(bill.cid)>0){
+    return confirmBox("该客户有逾期账款",
+      `${esc(cust.name)} 有 ${money(overdueOf(bill.cid))} 逾期未收。真实系统里这里可以配置成拦截或仅提示。`,
+      "仍然开单", doSave);
+  }
+  doSave();
+
+  function doSave(){
+    const date = TODAY;
+    const lines = bill.lines.map(l=>({ ...l, cost: DB.stock[billKey(l)]?.cost ?? styleOf(l.sid).cost }));
+    const cost = lines.reduce((s,l)=>s+l.qty*l.cost,0);
+    const doc = {
+      id:"D"+(++DB.seqOut), no:"XS"+ymd(date).replace(/-/g,"")+"-"+String(DB.seqOut).padStart(3,"0"),
+      type:"OUT", date, cid:bill.cid, ch:cust.ch, lines, amount:amt,
+      discount:bill.discount, freight:bill.freight, freightMine:bill.freightMine,
+      final:fin, cost, settled:0, due:new Date(date.getTime()+cust.term*dayMs)
+    };
+    lines.forEach(l=>{ const s = DB.stock[billKey(l)]; if(s) s.qty -= l.qty; });
+    DB.docs.push(doc);
+    if(bill.settleNow){
+      const p = { id:"P"+(++DB.seqPay), no:"SK"+ymd(date).replace(/-/g,"")+"-"+String(DB.seqPay).padStart(3,"0"),
+        date, cid:bill.cid, acct:"微信", amount:fin, settled:fin };
+      DB.pays.push(p); DB.setts.push({pid:p.id,did:doc.id,amt:fin}); doc.settled = fin;
+    }
+    const gp = grossOf(doc);
+    toast(`${doc.no} 已开单 · 应收 <b>${money(fin)}</b> · 本单毛利 <b>${money(gp)}</b>（${fin?Math.round(gp/fin*100):0}%）· 库存已扣减`);
+    bill.lines=[]; bill.discount=0; bill.freight=0;
+    viewBill();
+  }
+}
+
+/* ============================================================
+   6. 库存
+   ============================================================ */
+let openStyles = new Set(["S1","S4"]);
+function viewStock(){
+  const v = $("#view"); v.innerHTML = "";
+  const totVal = STYLES.reduce((s,st)=>s+stockOf(st.id).val,0);
+  const risk = STYLES.filter(st=>stockOf(st.id).qty>0 && styleFlags(st.id).some(f=>f.t!=="good"));
+  const riskVal = risk.reduce((s,st)=>s+stockOf(st.id).val,0);
+
+  v.append(el(`<div class="kpis">
+    <div class="kpi"><span class="lab">库存金额</span><span class="val">${money(totVal)}</span>
+      <span class="foot">按移动加权平均成本计价</span></div>
+    <div class="kpi"><span class="lab">风险库存</span><span class="val">${money(riskVal)}</span>
+      <span class="foot">${risk.length} 个款有长库龄／零动销／断码</span></div>
+    <div class="kpi"><span class="lab">占比</span><span class="val">${totVal?Math.round(riskVal/totVal*100):0}<small>%</small></span>
+      <span class="foot">风险库存 ÷ 库存总额</span></div>
+  </div>`));
+
+  const box = el(`<div style="margin-top:16px"></div>`);
+  box.append(el(`<h3 class="sect-title">款式库存 · 点开看色码矩阵</h3>`));
+  STYLES.slice().sort((a,b)=>stockOf(b.id).val-stockOf(a.id).val).forEach(st=>{
+    const s = stockOf(st.id), flags = styleFlags(st.id), sold = soldQty(st.id,30);
+    const open = openStyles.has(st.id);
+    const row = el(`<div class="stockrow">
+      <button class="stockhead" aria-expanded="${open}">
+        <div class="swatches" style="margin:0">${st.colors.map(c=>`<i class="sw" style="background:${c[1]}"></i>`).join("")}</div>
+        <div class="meta"><b>${st.no} ${esc(st.name)}</b><div>${st.cat} · ${st.season} · 库龄 ${st.age} 天</div></div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">${flags.map(f=>`<span class="pill ${f.t}">${esc(f.x)}</span>`).join("")}</div>
+        <div style="text-align:right;min-width:104px"><div class="num" style="font-weight:600">${s.qty} 件</div>
+          <div class="num" style="font-size:11.5px;color:var(--ink-3)">${money(s.val)}</div></div>
+        <span style="color:var(--ink-3);transform:rotate(${open?90:0}deg);transition:transform .15s">›</span>
+      </button></div>`);
+    if(open){
+      const sizes = SIZE_GROUPS[st.sg];
+      const body = el(`<div class="stockbody">
+        <div class="tblwrap"><table class="matrix" style="margin-top:12px">
+          <thead><tr><th>颜色 \\ 尺码</th>${sizes.map(z=>`<th>${z}</th>`).join("")}<th>合计</th></tr></thead>
+          <tbody>${st.colors.map(c=>{
+            let sum = 0;
+            const tds = sizes.map(z=>{
+              const q = DB.stock[sk(st.id,c[0],z)]?.qty ?? 0; sum += q;
+              const bg = q<=0 ? "var(--crit-soft)" : q<10 ? "var(--warn-soft)" : "var(--panel-2)";
+              const fg = q<=0 ? "var(--crit)" : q<10 ? "var(--warn)" : "var(--ink)";
+              return `<td><span class="sizecell" style="background:${bg};color:${fg}">${q<=0?"—":q}</span></td>`;
+            }).join("");
+            return `<tr><td><div class="colorcell"><i class="sw" style="background:${c[1]}"></i>${esc(c[0])}</div></td>${tds}<td class="num" style="font-weight:600">${sum}</td></tr>`;
+          }).join("")}</tbody></table></div>
+        <div style="display:flex;gap:20px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--ink-2)">
+          <span>近 30 天出货 <b class="num">${sold}</b> 件</span>
+          <span>平均成本 <b class="num">${money(s.qty?s.val/s.qty:st.cost)}</b>/件</span>
+          <span>批发价 <b class="num">${money(st.price)}</b>/件</span>
+          <span>预计可售 <b class="num">${sold>0?Math.round(s.qty/(sold/30))+" 天":"—"}</b></span>
+        </div>
+        <div class="legend" style="margin-top:10px">
+          <span><i style="background:var(--crit-soft);border:1px solid var(--crit)"></i>断码（0 件）</span>
+          <span><i style="background:var(--warn-soft);border:1px solid var(--warn)"></i>告急（&lt;10 件）</span>
+          <span><i style="background:var(--panel-2);border:1px solid var(--line-strong)"></i>正常</span>
+        </div></div>`);
+      row.append(body);
+    }
+    row.querySelector(".stockhead").onclick = ()=>{ open?openStyles.delete(st.id):openStyles.add(st.id); viewStock(); };
+    box.append(row);
+  });
+  v.append(box);
+  v.append(el(`<p class="note" style="margin-top:14px">断码是服装批发压货的主要来源：一个款只要中间码卖空，剩下的两头码基本只能清仓。所以这张矩阵是判断"补货还是清货"的依据，比一个总数有用得多。</p>`));
+}
+
+/* ============================================================
+   7. 往来对账
+   ============================================================ */
+function viewAR(){
+  const v = $("#view"); v.innerHTML = "";
+  const rows = CUSTOMERS.map(c=>({c, ar:arOf(c.id), pre:prepayOf(c.id), net:netOf(c.id), od:overdueOf(c.id), ag:agingOf(c.id)}))
+    .filter(r=>Math.abs(r.net)>0.5 || r.ar>0.5).sort((a,b)=>b.net-a.net);
+  const tot = rows.reduce((s,r)=>s+r.net,0), totOd = rows.reduce((s,r)=>s+r.od,0);
+  const totAg = [0,0,0,0,0]; rows.forEach(r=>r.ag.forEach((x,i)=>totAg[i]+=x));
+
+  v.append(el(`<div class="kpis">
+    <div class="kpi"><span class="lab">应收净额</span><span class="val">${money(tot)}</span>
+      <span class="foot">${rows.length} 个客户有往来</span></div>
+    <div class="kpi"><span class="lab">其中逾期</span><span class="val" style="color:var(--crit)">${money(totOd)}</span>
+      <span class="foot">占应收 ${tot?Math.round(totOd/tot*100):0}%</span></div>
+    <div class="kpi"><span class="lab">90 天以上</span><span class="val">${money(totAg[4])}</span>
+      <span class="foot">坏账风险最高的部分</span></div>
+  </div>`));
+
+  const legend = BUCKETS.map((b,i)=>`<span><i style="background:var(${BUCKET_VAR[i]})"></i>${b.k}</span>`).join("");
+  const card = el(`<div class="card" style="margin-top:16px">
+    <div class="card-h"><h2>应收账龄</h2><span class="hint">点客户名看对账单和收款核销</span></div>
+    <div class="card-b">
+      <div class="legend" style="margin-bottom:12px">${legend}</div>
+      <div class="tblwrap"><table><thead><tr>
+        <th>客户</th><th>账期</th><th class="r">应收</th><th class="r">预收</th><th class="r">净往来</th>
+        <th class="r">逾期</th><th style="min-width:130px">账龄分布</th><th></th></tr></thead><tbody></tbody></table></div>
+    </div></div>`);
+  const tb = card.querySelector("tbody");
+  rows.forEach(r=>{
+    const sum = r.ag.reduce((a,b)=>a+Math.max(0,b),0) || 1;
+    const tr = el(`<tr class="hoverable">
+      <td><b>${esc(r.c.name)}</b> <span class="pill mute">${r.c.level}</span></td>
+      <td style="font-size:12.5px;color:var(--ink-2)">${r.c.term?"月结 "+r.c.term+" 天":"现结"}</td>
+      <td class="r num">${money(r.ar)}</td>
+      <td class="r num" style="color:var(--ink-3)">${r.pre?money(r.pre):"—"}</td>
+      <td class="r num" style="font-weight:600">${money(r.net)}</td>
+      <td class="r num">${r.od>0?`<span style="color:var(--crit);font-weight:600">${money(r.od)}</span>`:"—"}</td>
+      <td><div class="agebar" title="${r.ag.map((x,i)=>BUCKETS[i].k+" "+money(x)).join(" / ")}">
+        ${r.ag.map((x,i)=>x>0?`<i style="width:${Math.max(0,x)/sum*100}%;background:var(${BUCKET_VAR[i]})"></i>`:"").join("")}</div></td>
+      <td class="r"><button class="btn sm">对账 / 收款</button></td></tr>`);
+    tr.querySelector("button").onclick = ()=>openStatement(r.c.id);
+    tr.onclick = e=>{ if(e.target.tagName!=="BUTTON") openStatement(r.c.id); };
+    tb.append(tr);
+  });
+  card.querySelector("tbody").parentElement.append(el(`<tfoot><tr>
+    <td colspan="4" style="font-weight:600">合计</td>
+    <td class="r num" style="font-weight:600">${money(tot)}</td>
+    <td class="r num" style="color:var(--crit);font-weight:600">${money(totOd)}</td>
+    <td colspan="2"></td></tr></tfoot>`));
+  v.append(card);
+  v.append(el(`<p class="note" style="margin-top:14px">账龄按单据日期起算、基于未结清余额。一笔收款可以抵多张单，一张单也可以被多笔收款抵——这是挂账算不清的根源，也是这套系统最该解决的地方。</p>`));
+}
+
+/* ---- 对账单抽屉 ---- */
+let curCust = null;
+function openStatement(cid){
+  curCust = cid;
+  const c = custOf(cid);
+  $("#drawer-title").textContent = c.name + " · 往来对账";
+  renderStatement();
+  $("#drawer").classList.add("on"); $("#scrim").classList.add("on");
+}
+function closeDrawer(){ $("#drawer").classList.remove("on"); $("#scrim").classList.remove("on"); }
+
+function renderStatement(){
+  const cid = curCust, c = custOf(cid);
+  const evts = [];
+  DB.docs.filter(d=>d.cid===cid).forEach(d=>evts.push({date:d.date,kind:d.type,doc:d}));
+  DB.pays.filter(p=>p.cid===cid).forEach(p=>evts.push({date:p.date,kind:"PAY",pay:p}));
+  evts.sort((a,b)=>a.date-b.date || (a.kind==="PAY"?1:-1));
+  let run = 0;
+  const rows = evts.map(e=>{
+    let delta, label, sub, right;
+    if(e.kind==="OUT"){ delta = e.doc.final; label = "出货 "+e.doc.no;
+      sub = e.doc.lines.reduce((s,l)=>s+l.qty,0)+" 件 · "+new Set(e.doc.lines.map(l=>l.sid)).size+" 个款"+(e.doc.discount?" · 折扣 "+money(e.doc.discount):"");
+      right = `<button class="btn sm" data-ret="${e.doc.id}">退货</button>`; }
+    else if(e.kind==="RET"){ delta = e.doc.final; label = "退货 "+e.doc.no;
+      sub = "关联原单 "+e.doc.srcNo+" · 按原单成本冲回"; right=""; }
+    else { delta = -e.pay.amount; label = "收款 "+e.pay.no; sub = e.pay.acct; right=""; }
+    run += delta;
+    return {e,delta,label,sub,right,run};
+  });
+  const ar = arOf(cid), pre = prepayOf(cid), od = overdueOf(cid), open = openDocs(cid);
+
+  $("#drawer-body").innerHTML = `
+    <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+      <div class="kpi"><span class="lab">应收余额</span><span class="val" style="font-size:21px">${money(ar)}</span>
+        <span class="foot">${open.length} 张单未结清</span></div>
+      <div class="kpi"><span class="lab">预收余额</span><span class="val" style="font-size:21px">${money(pre)}</span>
+        <span class="foot">可抵下次出货</span></div>
+      <div class="kpi"><span class="lab">逾期</span><span class="val" style="font-size:21px;color:${od>0?"var(--crit)":"var(--ink)"}">${money(od)}</span>
+        <span class="foot">${c.term?"月结 "+c.term+" 天":"现结客户"}</span></div>
+    </div>
+    <div style="display:flex;gap:9px;margin:16px 0 4px;flex-wrap:wrap">
+      <button class="btn primary" id="d-pay">收款核销</button>
+      <button class="btn" id="d-copy">复制对账单文本</button>
+    </div>
+    <h3 class="sect-title" style="margin-top:18px">往来明细</h3>
+    <div class="card"><div class="card-b" style="padding-top:4px"><div class="tblwrap"><table>
+      <thead><tr><th>日期</th><th>摘要</th><th class="r">出货</th><th class="r">收/退</th><th class="r">余额</th><th></th></tr></thead>
+      <tbody>${rows.map(r=>`<tr>
+        <td class="num" style="font-size:12.5px;white-space:nowrap">${ymd(r.e.date).slice(5)}</td>
+        <td><b style="font-size:12.5px">${esc(r.label)}</b><div style="font-size:11px;color:var(--ink-3)">${esc(r.sub)}</div></td>
+        <td class="r num">${r.delta>0?money(r.delta):""}</td>
+        <td class="r num" style="color:var(--good)">${r.delta<0?money(-r.delta):""}</td>
+        <td class="r num" style="font-weight:600">${money(r.run)}</td>
+        <td class="r">${r.right}</td></tr>`).join("")}</tbody>
+      <tfoot><tr><td colspan="4" style="font-weight:600">期末应收余额</td>
+        <td class="r num" style="font-weight:600;font-size:15px">${money(ar)}</td><td></td></tr></tfoot>
+    </table></div></div></div>
+    <p class="note" style="margin-top:14px">实际使用时这张单可以一键导出图片发微信、或导 PDF。演示里先用「复制文本」代替。</p>`;
+
+  $("#d-pay").onclick = ()=>openReceipt(cid);
+  $("#d-copy").onclick = ()=>{
+    const txt = [`${c.name} 对账单 · 截至 ${ymd(TODAY)}`,""]
+      .concat(rows.map(r=>`${ymd(r.e.date)}  ${r.label}  ${r.delta>0?"+":""}${Math.round(r.delta)}  余额 ${Math.round(r.run)}`))
+      .concat(["",`期末应收：${money(ar)}`,`其中逾期：${money(od)}`]).join("\n");
+    navigator.clipboard?.writeText(txt).then(()=>toast("对账单文本已复制"),()=>toast("浏览器不允许复制，可手动选中"));
+  };
+  $("#drawer-body").querySelectorAll("[data-ret]").forEach(b=>b.onclick = ()=>openReturn(b.dataset.ret));
+}
+
+/* ---- 收款核销 ---- */
+function openReceipt(cid){
+  const c = custOf(cid);
+  const docs = openDocs(cid);
+  let amount = Math.round(docs.filter(d=>balOf(d)>0).slice(0,2).reduce((s,d)=>s+balOf(d),0));
+  const alloc = {};
+  $("#modal-title").textContent = "收款核销 · " + c.name;
+  $("#modal-sub").textContent = "一笔收款可以抵多张单；核销不完的部分自动转为预收款。";
+
+  function render(){
+    const totAlloc = Object.values(alloc).reduce((s,x)=>s+x,0);
+    const rest = Math.round((amount - totAlloc)*100)/100;
+    $("#modal-body").innerHTML = `
+      <div style="display:flex;gap:11px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px">
+        <label style="flex:1;min-width:140px"><div class="sect-title">收款金额</div>
+          <input class="inp num" id="p-amt" type="number" min="0" value="${amount}"></label>
+        <label style="flex:1;min-width:120px"><div class="sect-title">收款账户</div>
+          <select class="inp" id="p-acct"><option>微信</option><option>支付宝</option><option>银行</option><option>现金</option></select></label>
+        <button class="btn" id="p-auto">先到期先核销</button>
+      </div>
+      <div class="tblwrap"><table>
+        <thead><tr><th>单据</th><th>到期</th><th class="r">未结清</th><th class="r" style="width:120px">本次核销</th><th></th></tr></thead>
+        <tbody>${docs.map(d=>{
+          const b = balOf(d), ov = d.due<=TODAY && b>0;
+          return `<tr><td><b style="font-size:12.5px">${d.no}</b>
+            <div style="font-size:11px;color:var(--ink-3)">${ymd(d.date)} · ${d.type==="RET"?"退货冲减":"出货"}</div></td>
+            <td style="font-size:12px;white-space:nowrap">${ymd(d.due).slice(5)} ${ov?'<span class="pill crit">逾期</span>':""}</td>
+            <td class="r num">${money2(b)}</td>
+            <td class="r"><input class="inp num a-inp" data-id="${d.id}" type="number" style="text-align:right"
+                value="${alloc[d.id]?Math.round(alloc[d.id]*100)/100:""}" placeholder="0"></td>
+            <td class="r">${alloc[d.id]&&Math.abs(alloc[d.id]-b)<0.01?'<span class="pill good">结清</span>':""}</td></tr>`;
+        }).join("")}</tbody></table></div>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+        <div class="sumrow"><span class="k">核销合计</span><span class="v">${money2(totAlloc)}</span></div>
+        <div class="sumrow"><span class="k">${rest>=0?"转预收款":"核销超出收款金额"}</span>
+          <span class="v" style="color:${rest<0?"var(--crit)":rest>0?"var(--warn)":"var(--ink-3)"}">${money2(rest)}</span></div>
+      </div>`;
+    $("#p-amt").onchange = e=>{ amount = Math.max(0,+e.target.value||0); render(); };
+    $("#p-auto").onclick = ()=>{
+      let left = amount; Object.keys(alloc).forEach(k=>delete alloc[k]);
+      docs.filter(d=>balOf(d)>0).forEach(d=>{ if(left<=0.004) return;
+        const x = Math.min(left, balOf(d)); alloc[d.id] = x; left -= x; });
+      render();
+    };
+    $("#modal-body").querySelectorAll(".a-inp").forEach(i=>i.onchange = e=>{
+      const d = docs.find(x=>x.id===e.target.dataset.id);
+      const val = Math.max(0, Math.min(+e.target.value||0, Math.max(0,balOf(d))));
+      if(val>0) alloc[d.id] = val; else delete alloc[d.id];
+      render();
+    });
+    $("#modal-foot").querySelector("#p-ok").disabled = !(amount>0 && Object.keys(alloc).length && (amount-totAlloc)>=-0.004);
+  }
+
+  $("#modal-foot").innerHTML = `<button class="btn" id="p-cancel">取消</button><button class="btn primary" id="p-ok">确认收款</button>`;
+  $("#modal-foot").querySelector("#p-cancel").onclick = closeModal;
+  $("#modal-foot").querySelector("#p-ok").onclick = ()=>{
+    const acct = $("#p-acct").value;
+    const p = { id:"P"+(++DB.seqPay), no:"SK"+ymd(TODAY).replace(/-/g,"")+"-"+String(DB.seqPay).padStart(3,"0"),
+      date:TODAY, cid, acct, amount, settled:0 };
+    let n = 0;
+    Object.entries(alloc).forEach(([did,x])=>{
+      const d = DB.docs.find(y=>y.id===did);
+      d.settled += x; p.settled += x; DB.setts.push({pid:p.id,did,amt:x}); n++;
+    });
+    DB.pays.push(p);
+    const rest = amount - p.settled;
+    closeModal();
+    toast(`${p.no} 收款 <b>${money(amount)}</b> · 核销 ${n} 张单${rest>0.004?` · 转预收 <b>${money(rest)}</b>`:""}`);
+    renderStatement(); if(curView==="ar") viewAR();
+  };
+  render();
+  openModal();
+}
+
+/* ---- 关联原单退货 ---- */
+function openReturn(did){
+  const src = DB.docs.find(d=>d.id===did);
+  const already = {};
+  DB.docs.filter(d=>d.type==="RET" && d.srcId===did).forEach(d=>d.lines.forEach(l=>{
+    const k = l.sid+"|"+l.color+"|"+l.size; already[k] = (already[k]||0) + l.qty; }));
+  const q = {};
+  $("#modal-title").textContent = "销售退货 · 关联原单 " + src.no;
+  $("#modal-sub").textContent = "成本按这张原单当时的结转成本冲回，不用当前均价——否则补货涨价后退货会凭空多出库存成本。";
+
+  function render(){
+    const lines = src.lines.map(l=>{
+      const k = l.sid+"|"+l.color+"|"+l.size;
+      return { l, k, max: l.qty - (already[k]||0) };
+    });
+    const amt = lines.reduce((s,x)=>s+(q[x.k]||0)*x.l.price,0);
+    const cost = lines.reduce((s,x)=>s+(q[x.k]||0)*x.l.cost,0);
+    $("#modal-body").innerHTML = `<div class="tblwrap"><table>
+      <thead><tr><th>款 / 色 / 码</th><th class="r">原单数量</th><th class="r">可退</th><th class="r" style="width:104px">退货数量</th><th class="r">金额</th></tr></thead>
+      <tbody>${lines.map(x=>{
+        const st = styleOf(x.l.sid);
+        return `<tr><td><b style="font-size:12.5px">${st.no} ${esc(x.l.color)} / ${x.l.size}</b>
+          <div style="font-size:11px;color:var(--ink-3)">${esc(st.name)} · ${money(x.l.price)}/件</div></td>
+          <td class="r num">${x.l.qty}</td><td class="r num">${x.max}</td>
+          <td class="r"><input class="inp num r-inp" data-k="${x.k}" type="number" min="0" max="${x.max}"
+            style="text-align:right" value="${q[x.k]||""}" placeholder="0" ${x.max<=0?"disabled":""}></td>
+          <td class="r num">${(q[x.k]||0)?money((q[x.k])*x.l.price):"—"}</td></tr>`;
+      }).join("")}</tbody></table></div>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+        <div class="sumrow"><span class="k">退货金额（冲减应收）</span><span class="v" style="color:var(--crit)">−${money2(amt)}</span></div>
+        <div class="sumrow"><span class="k">冲回成本（按原单）</span><span class="v">${money2(cost)}</span></div>
+        <div class="sumrow"><span class="k">冲减毛利</span><span class="v">−${money2(amt-cost)}</span></div>
+      </div>`;
+    $("#modal-body").querySelectorAll(".r-inp").forEach(i=>i.onchange = e=>{
+      const x = lines.find(y=>y.k===e.target.dataset.k);
+      const val = Math.max(0, Math.min(+e.target.value||0, x.max));
+      if(val>0) q[x.k] = val; else delete q[x.k];
+      render();
+    });
+    $("#modal-foot").querySelector("#r-ok").disabled = !Object.keys(q).length;
+  }
+  $("#modal-foot").innerHTML = `<button class="btn" id="r-cancel">取消</button><button class="btn primary" id="r-ok">确认退货</button>`;
+  $("#modal-foot").querySelector("#r-cancel").onclick = closeModal;
+  $("#modal-foot").querySelector("#r-ok").onclick = ()=>{
+    const lines = src.lines.filter(l=>q[l.sid+"|"+l.color+"|"+l.size])
+      .map(l=>({ ...l, qty:q[l.sid+"|"+l.color+"|"+l.size] }));
+    const amt = lines.reduce((s,l)=>s+l.qty*l.price,0);
+    const cost = lines.reduce((s,l)=>s+l.qty*l.cost,0);
+    const doc = { id:"D"+(++DB.seqOut), no:"XT"+ymd(TODAY).replace(/-/g,"")+"-"+String(++DB.seqRet).padStart(3,"0"),
+      type:"RET", date:TODAY, cid:src.cid, ch:src.ch, srcId:src.id, srcNo:src.no, lines,
+      amount:-amt, discount:0, freight:0, freightMine:false, final:-amt, cost:-cost, settled:0, due:TODAY };
+    lines.forEach(l=>{ const s = DB.stock[sk(l.sid,l.color,l.size)]; if(s) s.qty += l.qty; });
+    DB.docs.push(doc);
+    closeModal();
+    toast(`${doc.no} 已退货 · 冲减应收 <b>${money(amt)}</b> · 库存已回增 <b>${lines.reduce((s,l)=>s+l.qty,0)}</b> 件`);
+    renderStatement(); if(curView==="ar") viewAR();
+  };
+  render();
+  openModal();
+}
+
+/* ============================================================
+   8. 报表
+   ============================================================ */
+function viewRep(){
+  const v = $("#view"); v.innerHTML = "";
+  const days = 90;
+  const docs = DB.docs.filter(d=>daysBetween(d.date,TODAY)<=days);
+
+  const agg = {};
+  docs.forEach(d=>{
+    const gross = d.amount ? (d.final / d.amount) : 1;              // 整单折扣按行金额比例摊回
+    const frPer = (d.freightMine && d.lines.length) ? d.freight/d.lines.reduce((s,l)=>s+l.qty*l.price,0) : 0;
+    d.lines.forEach(l=>{
+      const a = agg[l.sid] = agg[l.sid] || {rev:0,cost:0,fr:0,qty:0,ret:0};
+      const rev = l.qty*l.price*(d.type==="RET"?-1:1)*gross;
+      a.rev += rev; a.cost += l.qty*l.cost*(d.type==="RET"?-1:1);
+      a.fr += Math.abs(rev)*frPer;
+      if(d.type==="RET") a.ret += l.qty; else a.qty += l.qty;
+    });
+  });
+  const rows = Object.entries(agg).map(([sid,a])=>({
+    st:styleOf(sid), ...a, profit:a.rev-a.cost-a.fr,
+    margin:a.rev? (a.rev-a.cost-a.fr)/a.rev : 0,
+    retRate: a.qty? a.ret/a.qty : 0
+  })).sort((x,y)=>y.profit-x.profit);
+
+  const totRev = rows.reduce((s,r)=>s+r.rev,0), totProfit = rows.reduce((s,r)=>s+r.profit,0);
+  const totQty = rows.reduce((s,r)=>s+r.qty,0), totRet = rows.reduce((s,r)=>s+r.ret,0);
+
+  v.append(el(`<div class="kpis">
+    <div class="kpi"><span class="lab">近 90 天净销售额</span><span class="val">${money(totRev)}</span>
+      <span class="foot">已扣整单折扣与退货</span></div>
+    <div class="kpi"><span class="lab">毛利额</span><span class="val">${money(totProfit)}</span>
+      <span class="foot">毛利率 ${totRev?Math.round(totProfit/totRev*100):0}%</span></div>
+    <div class="kpi"><span class="lab">出货件数</span><span class="val">${totQty.toLocaleString()}</span>
+      <span class="foot">退货 ${totRet} 件 · 退货率 ${totQty?(totRet/totQty*100).toFixed(1):0}%</span></div>
+  </div>`));
+
+  const maxP = Math.max(...rows.map(r=>Math.abs(r.profit)),1);
+  const bars = el(`<div class="card" style="margin-top:16px">
+    <div class="card-h"><h2>款式毛利排行</h2><span class="hint">近 90 天 · 已摊整单折扣与运费</span></div>
+    <div class="card-b"></div></div>`);
+  const bb = bars.querySelector(".card-b");
+  rows.forEach(r=>{
+    const w = Math.abs(r.profit)/maxP*100;
+    const c = r.profit<0 ? "var(--crit)" : r.margin<0.3 ? "var(--seq-3)" : "var(--accent)";
+    bb.append(el(`<div class="barrow">
+      <span class="lbl" title="${esc(r.st.name)}">${r.st.no} ${esc(r.st.name)}</span>
+      <div class="bartrack"><i style="width:${w}%;background:${c}"></i></div>
+      <span class="val">${money(r.profit)}</span></div>`));
+  });
+  bb.append(el(`<div class="legend" style="margin-top:12px">
+    <span><i style="background:var(--accent)"></i>毛利率 ≥30%</span>
+    <span><i style="background:var(--seq-3)"></i>毛利率 &lt;30%</span>
+    <span><i style="background:var(--crit)"></i>亏损</span></div>`));
+  v.append(bars);
+
+  const tbl = el(`<div class="card" style="margin-top:14px">
+    <div class="card-h"><h2>款式明细</h2><span class="hint">同一份数据也可以按品类、客户、渠道切</span></div>
+    <div class="card-b"><div class="tblwrap"><table>
+      <thead><tr><th>款号 / 名称</th><th>季节</th><th class="r">出货件</th><th class="r">退货率</th>
+        <th class="r">净销售额</th><th class="r">销售成本</th><th class="r">毛利额</th><th class="r">毛利率</th><th class="r">在库</th></tr></thead>
+      <tbody>${rows.map(r=>{
+        const s = stockOf(r.st.id);
+        const mt = r.margin<0 ? "crit" : r.margin<0.3 ? "warn" : "good";
+        return `<tr class="hoverable"><td><b>${r.st.no}</b> ${esc(r.st.name)}</td>
+          <td style="font-size:12.5px;color:var(--ink-2)">${r.st.season}</td>
+          <td class="r num">${r.qty}</td>
+          <td class="r num" style="color:${r.retRate>0.15?"var(--crit)":"inherit"}">${(r.retRate*100).toFixed(1)}%</td>
+          <td class="r num">${money(r.rev)}</td><td class="r num">${money(r.cost)}</td>
+          <td class="r num" style="font-weight:600">${money(r.profit)}</td>
+          <td class="r"><span class="pill ${mt}">${(r.margin*100).toFixed(0)}%</span></td>
+          <td class="r num" style="color:var(--ink-3)">${s.qty}</td></tr>`;
+      }).join("")}</tbody>
+      <tfoot><tr><td colspan="4" style="font-weight:600">合计</td>
+        <td class="r num" style="font-weight:600">${money(totRev)}</td>
+        <td class="r num" style="font-weight:600">${money(rows.reduce((s,r)=>s+r.cost,0))}</td>
+        <td class="r num" style="font-weight:600">${money(totProfit)}</td>
+        <td class="r num" style="font-weight:600">${totRev?Math.round(totProfit/totRev*100):0}%</td><td></td></tr></tfoot>
+    </table></div></div></div>`);
+  v.append(tbl);
+
+  // 渠道
+  const chAgg = {};
+  docs.forEach(d=>{ const a = chAgg[d.ch] = chAgg[d.ch]||{rev:0,profit:0};
+    a.rev += d.final; a.profit += grossOf(d); });
+  const chRows = Object.entries(chAgg).sort((a,b)=>b[1].rev-a[1].rev);
+  const chMax = Math.max(...chRows.map(r=>r[1].rev),1);
+  const ramp = ["--seq-5","--seq-4","--seq-3","--seq-2","--seq-1"];
+  const chCard = el(`<div class="card" style="margin-top:14px">
+    <div class="card-h"><h2>渠道结构</h2><span class="hint">按净销售额</span></div><div class="card-b"></div></div>`);
+  chRows.forEach(([ch,a],i)=>{
+    chCard.querySelector(".card-b").append(el(`<div class="barrow">
+      <span class="lbl">${esc(ch)}</span>
+      <div class="bartrack"><i style="width:${a.rev/chMax*100}%;background:var(${ramp[Math.min(i,4)]})"></i></div>
+      <span class="val">${money(a.rev)}</span></div>`));
+  });
+  v.append(chCard);
+
+  v.append(el(`<p class="note" style="margin-top:14px">这里的毛利已经把整单折扣按行金额比例摊回、把我方承担的运费摊进成本。不摊的话，打折卖的款在排行里会显得比实际赚钱——这是 Excel 记账最常见的失真。</p>`));
+}
+
+/* ============================================================
+   9. 壳
+   ============================================================ */
+const VIEWS = {
+  dash:{t:"经营看板", s:"演示基准日 "+ymd(TODAY)+"（周六）", f:viewDash},
+  bill:{t:"开单", s:"批发出货单 · 支持颜色×尺码矩阵与按手走份", f:viewBill},
+  stock:{t:"库存", s:"按款查看色码分布、库龄与断码情况", f:viewStock},
+  ar:{t:"往来对账", s:"应收账龄 · 客户对账单 · 收款核销", f:viewAR},
+  rep:{t:"报表", s:"款式毛利、渠道结构、退货率", f:viewRep}
+};
+let curView = "dash";
+function nav(v){
+  curView = v;
+  document.querySelectorAll(".navbtn").forEach(b=>b.setAttribute("aria-current", String(b.dataset.view===v)));
+  $("#pg-title").textContent = VIEWS[v].t;
+  $("#pg-sub").textContent = VIEWS[v].s;
+  VIEWS[v].f();
+  window.scrollTo({top:0});
+}
+document.querySelectorAll(".navbtn").forEach(b=>b.onclick = ()=>nav(b.dataset.view));
+
+function openModal(){ $("#modal").classList.add("on"); $("#scrim").classList.add("on"); }
+function closeModal(){ $("#modal").classList.remove("on"); if(!$("#drawer").classList.contains("on")) $("#scrim").classList.remove("on"); }
+function confirmBox(title, body, okText, onOk){
+  $("#modal-title").textContent = title; $("#modal-sub").textContent = "";
+  $("#modal-body").innerHTML = `<p style="margin:0;font-size:13.5px;line-height:1.7">${body}</p>`;
+  $("#modal-foot").innerHTML = `<button class="btn" id="c-no">取消</button><button class="btn primary" id="c-yes">${esc(okText)}</button>`;
+  $("#modal-foot").querySelector("#c-no").onclick = closeModal;
+  $("#modal-foot").querySelector("#c-yes").onclick = ()=>{ closeModal(); onOk(); };
+  openModal();
+}
+$("#scrim").onclick = ()=>{ closeModal(); closeDrawer(); };
+$("#drawer-close").onclick = closeDrawer;
+document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ closeModal(); closeDrawer(); } });
+$("#btn-reset").onclick = ()=>{
+  DB = buildDB(); bill = { cid:"C1", sid:"S1", lines:[], discount:0, freight:0, freightMine:false, settleNow:false };
+  openStyles = new Set(["S1","S4"]); closeModal(); closeDrawer(); nav("dash"); toast("演示数据已重置");
+};
+
+DB = buildDB();
+nav("dash");
+</script>
